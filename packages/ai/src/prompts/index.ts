@@ -608,6 +608,63 @@ export function adminRevenueInsightsPrompt(input: {
   };
 }
 
+// ── Career path planning (Pro/Sonnet reasoning) ────────────────────────────
+export const careerPathSchema = z.object({
+  skillGaps: z.array(
+    z.object({
+      skill: z.string(),
+      proficiency: z.enum(['beginner', 'intermediate', 'advanced']),
+      importanceLevel: z.enum(['nice_to_have', 'important', 'critical']),
+      learningResources: z.array(
+        z.object({
+          title: z.string(),
+          type: z.enum(['video', 'course', 'article']),
+          url: z.string(),
+          estimatedHours: z.number(),
+        })
+      ),
+    })
+  ),
+  timeline: z.array(
+    z.object({
+      phase: z.string(),
+      goals: z.array(z.string()),
+      actions: z.array(z.string()),
+      skills_to_focus: z.array(z.string()),
+      estimated_salary: z.number(),
+    })
+  ),
+  salaryProgression: z.array(
+    z.object({
+      phase: z.string(),
+      salary: z.number(),
+    })
+  ),
+  keralatContext: z.string(),
+  recommendations: z.array(z.string()),
+});
+export type CareerPathOutput = z.infer<typeof careerPathSchema>;
+
+export function careerPathGeneratePrompt(input: {
+  currentRole: string;
+  currentSkills: string[];
+  targetRole: string;
+  yearsExperience: number;
+}): PromptSpec<CareerPathOutput> {
+  return {
+    task: 'reasoning',
+    version: 1,
+    system:
+      'You are a career coach for Kerala job market (2026). Generate a realistic career transition plan. ' +
+      'Consider Kerala job market realities, Gulf opportunities, government sector, PSC paths, and IT parks. ' +
+      'Return: skillGaps (5-8 critical skills with learning resources), ' +
+      'timeline (4 phases with goals/actions/salary), salaryProgression trajectory, Kerala context insight, ' +
+      'and 3 actionable recommendations. Be specific, realistic, and cite Kerala job market data.',
+    prompt: JSON.stringify(input),
+    schema: careerPathSchema,
+  };
+}
+
 // ── Registry of every prompt for introspection / eval harnesses ─────────
 export const PROMPTS = {
   fitScore: fitScorePrompt,
@@ -630,6 +687,7 @@ export const PROMPTS = {
   jobDetectFake: jobDetectFakePrompt,
   adminRevenueInsights: adminRevenueInsightsPrompt,
   resumeSummary: resumeSummaryPrompt,
+  careerPathGenerate: careerPathGeneratePrompt,
 } as const;
 
 export type PromptName = keyof typeof PROMPTS;

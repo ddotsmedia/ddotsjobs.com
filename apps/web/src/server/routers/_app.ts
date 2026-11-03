@@ -7,6 +7,7 @@ import { billingRouter } from './billing.js';
 import { applicationsRouter } from './applications.js';
 import { apiKeysRouter } from './api-keys.js';
 import { atsRouter } from './ats.js';
+import { careerPlanRouter } from './career-plan.js';
 import { chatRouter } from './chat.js';
 import { companyRouter } from './company.js';
 import { authRouter } from './auth.js';
@@ -49,6 +50,7 @@ export const appRouter = router({
   applications: applicationsRouter,
   apiKeys: apiKeysRouter,
   ats: atsRouter,
+  careerPlan: careerPlanRouter,
   chat: chatRouter,
   company: companyRouter,
   auth: authRouter,
