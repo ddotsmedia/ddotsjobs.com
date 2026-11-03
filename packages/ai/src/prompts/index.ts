@@ -665,6 +665,64 @@ export function careerPathGeneratePrompt(input: {
   };
 }
 
+// ── Salary negotiation coach (Haiku role-play) ──────────────────────────
+export const salaryNegotiationSchema = z.object({
+  response: z.string(),
+  negotiationPhase: z.enum(['opening', 'discussion', 'pushback', 'compromise', 'conclusion']),
+  suggestedFinalSalary: z.number().nullable(),
+});
+export type SalaryNegotiationOutput = z.infer<typeof salaryNegotiationSchema>;
+
+export function salaryNegotiationPrompt(input: {
+  jobTitle: string;
+  currentOffer: number;
+  targetSalary: number;
+  experienceYears: number;
+  previousMessages: Array<{ role: 'user' | 'assistant'; content: string }>;
+  userMessage: string;
+}): PromptSpec<SalaryNegotiationOutput> {
+  return {
+    task: 'reasoning',
+    version: 1,
+    system:
+      'You are a tough but fair Kerala employer HR manager in a salary negotiation. ' +
+      'The candidate is negotiating. Be realistic about Kerala market rates (2026). ' +
+      'Give pushback but allow room for negotiation. After 5 rounds of discussion, ' +
+      'suggest a fair final number based on experience and market data. ' +
+      'Respond naturally, as an HR person would. After conclusion, respond with JSON: ' +
+      '{ response: "your message", negotiationPhase: "phase", suggestedFinalSalary: number|null }',
+    prompt: JSON.stringify(input),
+    schema: salaryNegotiationSchema,
+  };
+}
+
+export const salaryBenchmarkDetailSchema = z.object({
+  min: z.number(),
+  max: z.number(),
+  median: z.number(),
+  gulfEquivalent: z.number(),
+  confidence: z.enum(['low', 'medium', 'high']),
+  notes: z.string(),
+});
+export type SalaryBenchmarkDetailOutput = z.infer<typeof salaryBenchmarkDetailSchema>;
+
+export function salaryBenchmarkDetailPrompt(input: {
+  jobTitle: string;
+  district: string;
+  experienceYears: number;
+}): PromptSpec<SalaryBenchmarkDetailOutput> {
+  return {
+    task: 'reasoning',
+    version: 1,
+    system:
+      'Provide detailed salary benchmarks for a Kerala role in 2026. Return monthly salaries in rupees. ' +
+      'gulfEquivalent: monthly salary in UAE/Qatar context. confidence: how sure you are (low/medium/high). ' +
+      'notes: brief market insight (e.g., PSC roles, IT park jobs, private sector trends).',
+    prompt: JSON.stringify(input),
+    schema: salaryBenchmarkDetailSchema,
+  };
+}
+
 // ── Registry of every prompt for introspection / eval harnesses ─────────
 export const PROMPTS = {
   fitScore: fitScorePrompt,
@@ -688,6 +746,8 @@ export const PROMPTS = {
   adminRevenueInsights: adminRevenueInsightsPrompt,
   resumeSummary: resumeSummaryPrompt,
   careerPathGenerate: careerPathGeneratePrompt,
+  salaryNegotiation: salaryNegotiationPrompt,
+  salaryBenchmarkDetail: salaryBenchmarkDetailPrompt,
 } as const;
 
 export type PromptName = keyof typeof PROMPTS;
