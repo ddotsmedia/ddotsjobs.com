@@ -9,6 +9,7 @@ import { apiKeysRouter } from './api-keys.js';
 import { atsRouter } from './ats.js';
 import { careerPlanRouter } from './career-plan.js';
 import { negotiationRouter } from './negotiation.js';
+import { returneeHubRouter } from './returnee-hub.js';
 import { chatRouter } from './chat.js';
 import { companyRouter } from './company.js';
 import { authRouter } from './auth.js';
@@ -69,6 +70,7 @@ export const appRouter = router({
   push: pushRouter,
   referral: referralRouter,
   reports: reportsRouter,
+  returneeHub: returneeHubRouter,
   interview: interviewRouter,
   psc: pscRouter,
   post: postRouter,
