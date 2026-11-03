@@ -137,3 +137,61 @@ export const norkaSchemes = pgTable(
     index('norka_schemes_active_idx').on(t.isActive),
   ],
 );
+
+// PSC mock tests for practice
+export interface PscQuestion {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export const pscMockTests = pgTable(
+  'psc_mock_tests',
+  {
+    id: pk(),
+    title: text('title').notNull(),
+    subject: varchar('subject', { length: 120 }).notNull(),
+    questions: jsonb('questions').$type<PscQuestion[]>().notNull().default([]),
+    durationMinutes: integer('duration_minutes').notNull().default(60),
+    difficulty: varchar('difficulty', { length: 20 }).notNull().default('medium'), // easy/medium/hard
+    totalQuestions: integer('total_questions').notNull(),
+    passScore: integer('pass_score').notNull().default(40),
+    isPublished: boolean('is_published').notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [
+    index('psc_mock_tests_subject_idx').on(t.subject),
+    index('psc_mock_tests_published_idx').on(t.isPublished),
+  ],
+);
+
+// User's test attempts
+export interface PscTestAnswer {
+  questionIndex: number;
+  selectedIndex: number;
+}
+
+export const pscTestAttempts = pgTable(
+  'psc_test_attempts',
+  {
+    id: pk(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    testId: uuid('test_id')
+      .notNull()
+      .references(() => pscMockTests.id, { onDelete: 'restrict' }),
+    answers: jsonb('answers').$type<PscTestAnswer[]>().notNull().default([]),
+    score: integer('score').notNull().default(0),
+    totalQuestions: integer('total_questions').notNull(),
+    timeSpentSeconds: integer('time_spent_seconds'),
+    status: varchar('status', { length: 20 }).notNull().default('completed'), // in_progress/completed
+    ...timestamps,
+  },
+  (t) => [
+    index('psc_test_attempts_user_idx').on(t.userId),
+    index('psc_test_attempts_test_idx').on(t.testId),
+    index('psc_test_attempts_created_idx').on(t.createdAt),
+  ],
+);
