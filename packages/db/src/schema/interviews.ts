@@ -61,3 +61,27 @@ export const interviewVideos = pgTable(
   },
   (t) => [uniqueIndex('interview_videos_q_uq').on(t.interviewId, t.questionId)],
 );
+
+// Interview scheduling slots
+import { applications } from './ats.js';
+import { employers } from './employers.js';
+
+export const interviewSlots = pgTable(
+  'interview_slots',
+  {
+    id: pk(),
+    applicationId: uuid('application_id').notNull().references(() => applications.id, { onDelete: 'cascade' }),
+    employerId: uuid('employer_id').notNull().references(() => employers.id, { onDelete: 'cascade' }),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    status: varchar('status', { length: 20 }).notNull().default('open'), // open/booked/cancelled
+    bookedBy: uuid('booked_by').references(() => users.id, { onDelete: 'set null' }),
+    notes: text('notes'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`now()`),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`now()`),
+  },
+  (t) => [
+    index('interview_slots_application_idx').on(t.applicationId),
+    index('interview_slots_employer_starts_idx').on(t.employerId, t.startsAt),
+  ],
+);

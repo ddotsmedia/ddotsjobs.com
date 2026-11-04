@@ -11,6 +11,7 @@ import { careerPlanRouter } from './career-plan.js';
 import { negotiationRouter } from './negotiation.js';
 import { returneeHubRouter } from './returnee-hub.js';
 import { collectionsRouter } from './collections.js';
+import { interviewSlotsRouter } from './interview-slots.js';
 import { chatRouter } from './chat.js';
 import { companyRouter } from './company.js';
 import { authRouter } from './auth.js';
@@ -74,6 +75,7 @@ export const appRouter = router({
   reports: reportsRouter,
   returneeHub: returneeHubRouter,
   interview: interviewRouter,
+  interviewSlots: interviewSlotsRouter,
   psc: pscRouter,
   post: postRouter,
   assessment: assessmentRouter,
