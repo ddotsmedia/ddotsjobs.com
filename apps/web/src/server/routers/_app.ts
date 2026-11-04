@@ -10,6 +10,7 @@ import { atsRouter } from './ats.js';
 import { careerPlanRouter } from './career-plan.js';
 import { negotiationRouter } from './negotiation.js';
 import { returneeHubRouter } from './returnee-hub.js';
+import { collectionsRouter } from './collections.js';
 import { chatRouter } from './chat.js';
 import { companyRouter } from './company.js';
 import { authRouter } from './auth.js';
@@ -53,6 +54,7 @@ export const appRouter = router({
   apiKeys: apiKeysRouter,
   ats: atsRouter,
   careerPlan: careerPlanRouter,
+  collections: collectionsRouter,
   chat: chatRouter,
   company: companyRouter,
   auth: authRouter,
