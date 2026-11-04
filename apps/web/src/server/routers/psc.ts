@@ -173,4 +173,92 @@ export const pscRouter = router({
       .orderBy(t.examDate);
     return rows;
   }),
+
+  // Mock tests
+  listTests: publicProcedure
+    .input(z.object({ subject: z.string().optional(), limit: z.number().int().max(50).default(20) }))
+    .query(async ({ ctx, input }) => {
+      const where: any[] = [eq(tables.pscMockTests.isPublished, true)];
+      if (input.subject) where.push(eq(tables.pscMockTests.subject, input.subject));
+      return ctx.db
+        .select({ id: tables.pscMockTests.id, title: tables.pscMockTests.title, subject: tables.pscMockTests.subject, durationMinutes: tables.pscMockTests.durationMinutes, difficulty: tables.pscMockTests.difficulty, totalQuestions: tables.pscMockTests.totalQuestions })
+        .from(tables.pscMockTests)
+        .where(and(...where))
+        .orderBy(desc(tables.pscMockTests.createdAt))
+        .limit(input.limit);
+    }),
+
+  getTest: publicProcedure
+    .input(z.object({ testId: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      const [test] = await ctx.db
+        .select({
+          id: tables.pscMockTests.id,
+          title: tables.pscMockTests.title,
+          subject: tables.pscMockTests.subject,
+          durationMinutes: tables.pscMockTests.durationMinutes,
+          totalQuestions: tables.pscMockTests.totalQuestions,
+          passScore: tables.pscMockTests.passScore,
+        })
+        .from(tables.pscMockTests)
+        .where(and(eq(tables.pscMockTests.id, input.testId), eq(tables.pscMockTests.isPublished, true)))
+        .limit(1);
+      if (!test) throw new TRPCError({ code: 'NOT_FOUND' });
+      return test;
+    }),
+
+  getTestQuestions: publicProcedure
+    .input(z.object({ testId: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      const [test] = await ctx.db.select().from(tables.pscMockTests).where(eq(tables.pscMockTests.id, input.testId)).limit(1);
+      if (!test) throw new TRPCError({ code: 'NOT_FOUND' });
+      return (test.questions as any[]).map((q, idx) => ({ index: idx, question: q.question, options: q.options }));
+    }),
+
+  submitTest: roleProcedure('seeker')
+    .input(z.object({ testId: z.string().uuid(), answers: z.array(z.object({ questionIndex: z.number().int(), selectedIndex: z.number().int() })), timeSpentSeconds: z.number().int() }))
+    .mutation(async ({ ctx, input }) => {
+      const [test] = await ctx.db.select().from(tables.pscMockTests).where(eq(tables.pscMockTests.id, input.testId)).limit(1);
+      if (!test) throw new TRPCError({ code: 'NOT_FOUND' });
+
+      let score = 0;
+      (test.questions as any[]).forEach((q, idx) => {
+        const answer = input.answers.find((a) => a.questionIndex === idx);
+        if (answer?.selectedIndex === q.correctIndex) score += 1;
+      });
+
+      const [attempt] = await ctx.db
+        .insert(tables.pscTestAttempts)
+        .values({ userId: ctx.user.id, testId: input.testId, answers: input.answers, score, totalQuestions: test.totalQuestions, timeSpentSeconds: input.timeSpentSeconds })
+        .returning({ id: tables.pscTestAttempts.id });
+
+      return { attemptId: attempt?.id, score, totalQuestions: test.totalQuestions, passed: score >= test.passScore };
+    }),
+
+  getMyAttempts: roleProcedure('seeker')
+    .input(z.object({ testId: z.string().uuid().optional() }))
+    .query(async ({ ctx, input }) => {
+      const where: any[] = [eq(tables.pscTestAttempts.userId, ctx.user.id)];
+      if (input.testId) where.push(eq(tables.pscTestAttempts.testId, input.testId));
+      return ctx.db
+        .select({ id: tables.pscTestAttempts.id, testId: tables.pscTestAttempts.testId, score: tables.pscTestAttempts.score, totalQuestions: tables.pscTestAttempts.totalQuestions, timeSpentSeconds: tables.pscTestAttempts.timeSpentSeconds, createdAt: tables.pscTestAttempts.createdAt })
+        .from(tables.pscTestAttempts)
+        .where(and(...where))
+        .orderBy(desc(tables.pscTestAttempts.createdAt))
+        .limit(20);
+    }),
+
+  getAttempt: roleProcedure('seeker')
+    .input(z.object({ attemptId: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      const [attempt] = await ctx.db
+        .select()
+        .from(tables.pscTestAttempts)
+        .where(and(eq(tables.pscTestAttempts.id, input.attemptId), eq(tables.pscTestAttempts.userId, ctx.user.id)))
+        .limit(1);
+      if (!attempt) throw new TRPCError({ code: 'NOT_FOUND' });
+
+      const [test] = await ctx.db.select().from(tables.pscMockTests).where(eq(tables.pscMockTests.id, attempt.testId)).limit(1);
+      return { attempt, test, questions: test?.questions };
+    }),
 });
