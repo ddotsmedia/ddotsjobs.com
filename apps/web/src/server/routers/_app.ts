@@ -12,6 +12,7 @@ import { negotiationRouter } from './negotiation.js';
 import { returneeHubRouter } from './returnee-hub.js';
 import { collectionsRouter } from './collections.js';
 import { interviewSlotsRouter } from './interview-slots.js';
+import { bulkImportRouter } from './bulk-import.js';
 import { chatRouter } from './chat.js';
 import { companyRouter } from './company.js';
 import { authRouter } from './auth.js';
@@ -54,6 +55,7 @@ export const appRouter = router({
   applications: applicationsRouter,
   apiKeys: apiKeysRouter,
   ats: atsRouter,
+  bulkImport: bulkImportRouter,
   careerPlan: careerPlanRouter,
   collections: collectionsRouter,
   chat: chatRouter,
