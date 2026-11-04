@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { and, eq, isNull, tables } from '@ddotsjobs/db';
 import { protectedProcedure, publicProcedure, roleProcedure, router } from '../trpc.js';
 import { logAction } from '@/lib/audit';
+import { computeProfileStrength } from '@/lib/profile-strength';
 
 const DISTRICTS = [
   'thiruvananthapuram', 'kollam', 'pathanamthitta', 'alappuzha', 'kottayam',
@@ -200,5 +201,15 @@ export const seekerRouter = router({
       { item: 'Set salary expectation', done: (row?.salaryMin ?? 0) > 0, link },
       { item: 'Pick job categories', done: (row?.preferredCategories.length ?? 0) > 0, link },
     ];
+  }),
+
+  getProfileStrength: protectedProcedure.query(async ({ ctx }) => {
+    const [profile] = await ctx.db
+      .select()
+      .from(tables.seekerProfiles)
+      .where(eq(tables.seekerProfiles.userId, ctx.user.id))
+      .limit(1);
+
+    return computeProfileStrength(profile ?? null);
   }),
 });
