@@ -29,11 +29,11 @@ jobs:
         env:
           NODE_ENV: production
           DATABASE_URL: postgresql://x:x@localhost:5436/x
-          NEXTAUTH_SECRET: ci-dummy-secret-32-chars-minimum!!!
+          NEXTAUTH_SECRET: "ci-dummy-secret-32-chars-minimum!!!"
           NEXTAUTH_URL: https://ddotsjobs.com
           NEXT_PUBLIC_APP_URL: https://ddotsjobs.com
           REDIS_URL: redis://localhost:6379
-          REDIS_KEY_PREFIX: ddotsjobs:
+          REDIS_KEY_PREFIX: "ddotsjobs:"
           MEILISEARCH_URL: http://localhost:7700
           MEILISEARCH_MASTER_KEY: ci-dummy-key
           ANTHROPIC_API_KEY: dummy
