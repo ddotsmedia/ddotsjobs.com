@@ -1,0 +1,64 @@
+name: ddotsjobs CI/CD
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ddotsjobs-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        env:
+          NODE_ENV: development
+      - run: pnpm build
+        env:
+          NODE_ENV: production
+          DATABASE_URL: postgresql://x:x@localhost:5436/x
+          NEXTAUTH_SECRET: ci-dummy-secret-32-chars-minimum!!!
+          NEXTAUTH_URL: https://ddotsjobs.com
+          NEXT_PUBLIC_APP_URL: https://ddotsjobs.com
+          REDIS_URL: redis://localhost:6379
+          REDIS_KEY_PREFIX: ddotsjobs:
+          MEILISEARCH_URL: http://localhost:7700
+          MEILISEARCH_MASTER_KEY: ci-dummy-key
+          ANTHROPIC_API_KEY: dummy
+          NEXT_PUBLIC_R2_PUBLIC_URL: https://assets.ddotsjobs.com
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          command_timeout: 12m
+          script: |
+            export CI=true
+            flock -n /tmp/ddotsjobs-deploy.lock bash /opt/ddotsjobs/run-deploy.sh
+      - name: Health check
+        run: |
+          sleep 15
+          for i in 1 2 3 4 5; do
+            curl -fsS https://ddotsjobs.com/api/health | grep -q '"status":"ok"' && exit 0
+            sleep 10
+          done
+          exit 1
